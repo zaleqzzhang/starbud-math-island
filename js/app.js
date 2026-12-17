@@ -817,6 +817,7 @@
 
     return `
       <main class="mission-page" style="--theme:${themeChapter.color};--theme-soft:${themeChapter.soft};--theme-accent:${themeChapter.accent}">
+        <div class="mission-scene-watermark" aria-hidden="true">${V.chapterScene(themeChapter.id)}</div>
         <div class="mission-topbar">
           <button class="icon-button mission-exit" data-action="mission-exit" aria-label="暂停并退出">${V.uiIcon('close', 22)}</button>
           <div class="mission-title">
@@ -1160,6 +1161,7 @@
 
     return `
       <main class="result-page" style="--theme:${theme.color};--theme-soft:${theme.soft};--theme-accent:${theme.accent}">
+        <div class="result-scene-backdrop" aria-hidden="true">${V.chapterScene(chapter ? chapter.id : 'reviewB')}</div>
         <div class="result-confetti-decor" aria-hidden="true"><span>✦</span><span>●</span><span>✧</span><span>★</span><span>✦</span></div>
         <section class="result-card">
           <div class="result-kicker">${r.mode === 'chapter' ? `${chapter.subject} · 闯关完成` : r.mode === 'review' ? '错题挑战完成' : '今日冒险完成'}</div>

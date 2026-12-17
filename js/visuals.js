@@ -406,16 +406,16 @@
       buildings += `
         <rect x="${cx - 46}" y="${cy - 28}" width="92" height="56" rx="14" fill="${item.color}" stroke="${INK}" stroke-width="${active ? 6 : 4}"/>
         <text x="${cx}" y="${cy - 3}" text-anchor="middle" font-size="20">${item.icon}</text>
-        <text x="${cx}" y="${cy + 18}" text-anchor="middle" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="13" font-weight="800" fill="${INK}">${item.label}</text>`;
+        <text x="${cx}" y="${cy + 18}" text-anchor="middle" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="14" font-weight="800" fill="${INK}">${item.label}</text>`;
     });
     return `
       <svg class="campus-map-svg" viewBox="0 0 444 366" role="img" aria-label="校园平面图，上北下南，左西右东">
-        <text x="222" y="22" text-anchor="middle" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="15" font-weight="900" fill="${INK}">校园平面图</text>
+        <text x="222" y="22" text-anchor="middle" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="17" font-weight="900" fill="${INK}">校园平面图</text>
         <g transform="translate(388 24)">
           <path d="M0 28V4M0 4l-8 12M0 4l8 12" fill="none" stroke="#E95F49" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-          <text x="0" y="-4" text-anchor="middle" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="13" font-weight="900" fill="#B94131">北</text>
+          <text x="0" y="-4" text-anchor="middle" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="15" font-weight="900" fill="#B94131">北</text>
         </g>
-        <text x="18" y="25" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="11" font-weight="800" fill="${INK_2}">上北下南 · 左西右东</text>
+        <text x="18" y="25" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="12" font-weight="800" fill="${INK_2}">上北下南 · 左西右东</text>
         ${grid}${buildings}
       </svg>`;
   }
@@ -449,12 +449,12 @@
       rods += `<text x="${x}" y="220" text-anchor="middle" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="15" font-weight="900" fill="${INK}">${labels[index]}</text>`;
     });
     return `
-      <svg class="abacus-svg" viewBox="0 0 432 236" role="img" aria-label="一个四位算盘图">
+      <svg class="abacus-svg" viewBox="0 0 432 244" role="img" aria-label="一个四位算盘图">
         <rect x="28" y="24" width="376" height="184" rx="20" fill="#FFF4CF" stroke="${INK}" stroke-width="6"/>
         <line x1="40" y1="98" x2="392" y2="98" stroke="${INK}" stroke-width="8" stroke-linecap="round"/>
         ${rods}
-        <text x="42" y="151" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="10" font-weight="800" fill="${INK_2}">上珠 1 颗</text>
-        <text x="42" y="172" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="10" font-weight="800" fill="${INK_2}">表示 5</text>
+        <text x="42" y="146" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="10" font-weight="800" fill="${INK_2}">上珠 1 颗</text>
+        <text x="42" y="163" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="10" font-weight="800" fill="${INK_2}">表示 5</text>
       </svg>`;
   }
 
