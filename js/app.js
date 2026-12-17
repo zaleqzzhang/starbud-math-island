@@ -3,7 +3,7 @@
 
   const D = window.MathIslandData;
   const V = window.MathIslandVisuals;
-  const STORAGE_KEY = 'starbud-math-island:v1';
+  const STORAGE_KEY = 'starbud-math-island:pep-2026-v2';
   const app = document.getElementById('app');
   const toastRoot = document.getElementById('toast-root');
   const fxRoot = document.getElementById('fx-root');
@@ -354,13 +354,13 @@
           <div class="onboarding-scene">
             ${V.islandBackdrop()}
             <div class="scene-math math-one">7 × 8</div>
-            <div class="scene-math math-two">36 + 27</div>
+            <div class="scene-math math-two">56 ÷ 8</div>
             <div class="scene-math math-three">1米 = ?厘米</div>
             <div class="scene-buddy buddy-float">${V.buddySVG({ buddy: chosen, mood: 'cheer', accessory: 'none' })}</div>
             <div class="scene-speech">嗨！我是${BUDDIES.find(b => b.id === chosen)?.name}，一起去探险吧！</div>
           </div>
           <div class="onboarding-features">
-            <span>${V.uiIcon('map', 18)} 14 座知识岛</span>
+            <span>${V.uiIcon('map', 18)} ${D.CHAPTERS.length} 座知识岛</span>
             <span>${V.uiIcon('spark', 18)} 会讲解的闯关</span>
             <span>${V.uiIcon('parent', 18)} 家长辅导中心</span>
           </div>
@@ -516,7 +516,7 @@
   }
 
   function renderParentTipModal() {
-    const chapter = ui.mission ? D.getChapter(ui.mission.questions[ui.mission.index].chapterId) : D.getChapter('addsub');
+    const chapter = ui.mission ? D.getChapter(ui.mission.questions[ui.mission.index].chapterId) : D.CHAPTERS[0];
     return `
       <div class="modal-heading">
         <div><span class="eyebrow">家长共学锦囊 · ${chapter.title}</span><h2>${chapter.subject}</h2></div>
@@ -585,7 +585,7 @@
           <div class="hero-copy">
             <div class="hero-kicker">${V.uiIcon('spark', 18)} 今日探险任务</div>
             <h1>把数学变成<br><span>看得见的超能力。</span></h1>
-            <p class="hero-lead">和${buddyName()}一起闯过 14 座知识岛。每一道题，都在帮你把“不会”变成“我会啦”。</p>
+            <p class="hero-lead">和${buddyName()}一起闯过 ${D.CHAPTERS.length} 座知识岛。每一道题，都在帮你把“不会”变成“我会啦”。</p>
             <div class="hero-actions">
               <button class="btn btn-primary btn-xl" data-action="continue-adventure">
                 ${V.uiIcon('play', 21)}
@@ -594,7 +594,7 @@
               <button class="btn btn-cream btn-lg" data-action="start-warmup">${V.uiIcon('spark', 19)} 先热热身</button>
             </div>
             <div class="hero-stats">
-              <div><strong>${explored}<span>/14</span></strong><small>已点亮知识岛</small></div>
+              <div><strong>${explored}<span>/${D.CHAPTERS.length}</span></strong><small>已点亮知识岛</small></div>
               <div><strong>${today.answered}<span>/${goal}</span></strong><small>今日已完成题数</small></div>
               <div><strong>${activeDaysThisWeek()}<span>天</span></strong><small>本周探索足迹</small></div>
             </div>
@@ -640,8 +640,8 @@
               <p>没有锁住的关卡，想先探索哪一座都可以。星星记录的是掌握，不是速度。</p>
             </div>
             <div class="semester-tabs" role="tablist" aria-label="选择学期">
-              <button role="tab" aria-selected="${ui.semesterTab === 'A'}" class="${ui.semesterTab === 'A' ? 'is-active' : ''}" data-action="semester-tab" data-semester="A">上册 · 7 岛</button>
-              <button role="tab" aria-selected="${ui.semesterTab === 'B'}" class="${ui.semesterTab === 'B' ? 'is-active' : ''}" data-action="semester-tab" data-semester="B">下册 · 7 岛</button>
+              <button role="tab" aria-selected="${ui.semesterTab === 'A'}" class="${ui.semesterTab === 'A' ? 'is-active' : ''}" data-action="semester-tab" data-semester="A">上册 · ${D.CHAPTERS.filter(ch => ch.semester === 'A').length} 岛</button>
+              <button role="tab" aria-selected="${ui.semesterTab === 'B'}" class="${ui.semesterTab === 'B' ? 'is-active' : ''}" data-action="semester-tab" data-semester="B">下册 · ${D.CHAPTERS.filter(ch => ch.semester === 'B').length} 岛</button>
             </div>
           </div>
           <div class="chapter-grid">
@@ -675,7 +675,7 @@
       <article class="chapter-card ${stats.plays ? 'is-played' : ''} ${isRecommended ? 'is-recommended' : ''}" style="--ch-color:${ch.color};--ch-soft:${ch.soft};--ch-accent:${ch.accent}">
         <button class="chapter-hit" data-action="start-chapter" data-chapter="${ch.id}" aria-label="${isRecommended ? '推荐：' : ''}进入${ch.title}，学习${ch.subject}"></button>
         <div class="chapter-top">
-          <span class="chapter-no">第 ${ch.no} 岛</span>
+          <span class="chapter-no">${ch.semester === 'A' ? '上册' : '下册'} · 第 ${ch.no} 单元</span>
           ${isRecommended ? '<span class="chapter-badge">推荐下一站</span>' : `<span class="chapter-stars" aria-label="已获得 ${stats.bestStars} 颗星">${[1, 2, 3].map(n => V.starIcon(n <= stats.bestStars, 17)).join('')}</span>`}
         </div>
         <div class="chapter-art">${V.chapterEmblem(ch.id)}</div>
@@ -724,7 +724,7 @@
       chapterId: null,
       title: '口算碰碰车',
       subtitle: '10 道口算小题 · 不限时',
-      questions: D.generateMixedMission(10, ['addsub', 'multiply', 'division', 'mixedops', 'remainder', 'placevalue'], [1, 2]),
+      questions: D.generateMixedMission(10, ['mult16', 'div16', 'mult79', 'remainder', 'placevalue', 'addsubBig'], [1, 2]),
       returnTo: 'home'
     });
   }
@@ -820,7 +820,7 @@
         <div class="mission-topbar">
           <button class="icon-button mission-exit" data-action="mission-exit" aria-label="暂停并退出">${V.uiIcon('close', 22)}</button>
           <div class="mission-title">
-            <span class="mission-kicker">${m.mode === 'chapter' ? `第 ${themeChapter.no} 岛 · ${themeChapter.subject}` : m.subtitle}</span>
+            <span class="mission-kicker">${m.mode === 'chapter' ? `${themeChapter.semester === 'A' ? '二上' : '二下'}第 ${themeChapter.no} 单元 · ${themeChapter.subject}` : m.subtitle}</span>
             <strong>${V.esc(m.title)}</strong>
           </div>
           <div class="mission-top-actions">
@@ -1297,7 +1297,7 @@
 
         <article class="parent-card mastery-card">
           <div class="parent-card-heading">
-            <div><span class="eyebrow">14 座知识岛</span><h2>知识点掌握概览</h2><p>点击“单独练”可绕过推荐顺序，直接练某个知识点。</p></div>
+            <div><span class="eyebrow">${D.CHAPTERS.length} 座知识岛</span><h2>知识点掌握概览</h2><p>点击“单独练”可绕过推荐顺序，直接练某个知识点。</p></div>
             <span class="card-legend">${V.uiIcon('target', 15)} 一次答对率</span>
           </div>
           <div class="mastery-list">
@@ -1308,7 +1308,7 @@
                 <article class="mastery-row" style="--ch-color:${ch.color};--ch-soft:${ch.soft}">
                   <div class="mastery-art">${V.chapterEmblem(ch.id)}</div>
                   <div class="mastery-info">
-                    <div class="mastery-title"><strong>${ch.no}. ${ch.title}</strong><span>${ch.subject}</span></div>
+                    <div class="mastery-title"><strong>${ch.semester === 'A' ? '二上' : '二下'}第${ch.no}单元 · ${ch.title}</strong><span>${ch.subject}</span></div>
                     <div class="mastery-bar"><i style="width:${stats.answered ? acc : 0}%"></i></div>
                     <div class="mastery-meta">${stats.answered ? `完成 ${stats.answered} 题 · 一次答对 ${stats.correct} 题 · 最好 ${stats.bestStars} 颗星` : '还没有开始，随时可以探索'}</div>
                   </div>
@@ -1353,7 +1353,7 @@
           <article class="parent-card focus-card" style="--ch-color:${focus.color};--ch-soft:${focus.soft}">
             <div class="focus-head">
               <div class="focus-emblem">${V.chapterEmblem(focus.id)}</div>
-              <div><span class="eyebrow">${isWeak ? '建议优先回看' : '建议从这座岛开始'}</span><h2>${focus.no}. ${focus.title}</h2><p>${focus.subject}</p></div>
+              <div><span class="eyebrow">${isWeak ? '建议优先回看' : '建议从这座岛开始'}</span><h2>${focus.semester === 'A' ? '二上' : '二下'}第${focus.no}单元 · ${focus.title}</h2><p>${focus.subject}</p></div>
             </div>
             <div class="focus-block"><span>这个知识点在学什么</span><p>${focus.parentIntro}</p></div>
             <div class="focus-block"><span>家庭里怎么教</span><p>${focus.parentTip}</p></div>
@@ -1374,7 +1374,7 @@
                   <details class="guide-detail" ${ch.id === focus.id ? 'open' : ''}>
                     <summary>
                       <span class="guide-summary-emblem">${V.chapterEmblem(ch.id)}</span>
-                      <span class="guide-summary-copy"><strong>${ch.no}. ${ch.title} · ${ch.subject}</strong><small>${ch.skills.join(' · ')}</small></span>
+                      <span class="guide-summary-copy"><strong>${ch.semester === 'A' ? '二上' : '二下'}第${ch.no}单元 · ${ch.title} · ${ch.subject}</strong><small>${ch.skills.join(' · ')}</small></span>
                       <span class="guide-chevron">${V.uiIcon('next', 18)}</span>
                     </summary>
                     <div class="guide-body">

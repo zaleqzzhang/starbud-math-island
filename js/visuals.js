@@ -2,6 +2,7 @@
   'use strict';
 
   const INK = '#26344D';
+  const INK_2 = '#536078';
   const CREAM = '#FFF9EE';
 
   function esc(value) {
@@ -365,6 +366,180 @@
     return `<div class="pv-blocks" role="img" aria-label="${thousands}个千、${hundreds}个百、${tens}个十、${ones}个一">${blocks}</div>`;
   }
 
+  function renderClassifyCards(items) {
+    const shapeSvg = {
+      circle: `<circle cx="32" cy="32" r="22" fill="var(--shape-color)" stroke="${INK}" stroke-width="4"/>`,
+      square: `<rect x="10" y="10" width="44" height="44" rx="7" fill="var(--shape-color)" stroke="${INK}" stroke-width="4"/>`,
+      triangle: `<path d="M32 8 57 54H7Z" fill="var(--shape-color)" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`
+    };
+    return `<div class="classify-grid" role="img" aria-label="需要分类的彩色图形">${items.map(item => `
+      <span class="classify-card" style="--shape-color:${item.color}">
+        <svg viewBox="0 0 64 64" aria-hidden="true">${shapeSvg[item.shape]}</svg>
+      </span>`).join('')}</div>`;
+  }
+
+  const CAMPUS_POSITIONS = {
+    library: { label: '图书馆', icon: '📚', x: 1, y: 0, color: '#FFD45C' },
+    canteen: { label: '食堂', icon: '🍚', x: 0, y: 1, color: '#FF9BAA' },
+    teaching: { label: '教学楼', icon: '🏫', x: 1, y: 1, color: '#72D2BB' },
+    science: { label: '科技馆', icon: '🔭', x: 2, y: 1, color: '#8CC6F7' },
+    playground: { label: '操场', icon: '🏃', x: 1, y: 2, color: '#FFB36B' },
+    gate: { label: '大门', icon: '🚪', x: 1, y: 3, color: '#C4B5F5' }
+  };
+
+  function renderCampusMap(options = {}) {
+    const cellW = 112;
+    const cellH = 74;
+    const originX = 54;
+    const originY = 40;
+    let grid = '';
+    for (let row = 0; row < 4; row += 1) {
+      for (let col = 0; col < 3; col += 1) {
+        grid += `<rect x="${originX + col * cellW}" y="${originY + row * cellH}" width="${cellW}" height="${cellH}" rx="12" fill="#FFFDF8" stroke="#D9DDE6" stroke-width="2"/>`;
+      }
+    }
+    let buildings = '';
+    Object.entries(CAMPUS_POSITIONS).forEach(([id, item]) => {
+      const cx = originX + item.x * cellW + cellW / 2;
+      const cy = originY + item.y * cellH + cellH / 2;
+      const active = options.highlight === id;
+      buildings += `
+        <rect x="${cx - 46}" y="${cy - 28}" width="92" height="56" rx="14" fill="${item.color}" stroke="${INK}" stroke-width="${active ? 6 : 4}"/>
+        <text x="${cx}" y="${cy - 3}" text-anchor="middle" font-size="20">${item.icon}</text>
+        <text x="${cx}" y="${cy + 18}" text-anchor="middle" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="13" font-weight="800" fill="${INK}">${item.label}</text>`;
+    });
+    return `
+      <svg class="campus-map-svg" viewBox="0 0 444 366" role="img" aria-label="校园平面图，上北下南，左西右东">
+        <text x="222" y="22" text-anchor="middle" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="15" font-weight="900" fill="${INK}">校园平面图</text>
+        <g transform="translate(388 24)">
+          <path d="M0 28V4M0 4l-8 12M0 4l8 12" fill="none" stroke="#E95F49" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="0" y="-4" text-anchor="middle" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="13" font-weight="900" fill="#B94131">北</text>
+        </g>
+        <text x="18" y="25" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="11" font-weight="800" fill="${INK_2}">上北下南 · 左西右东</text>
+        ${grid}${buildings}
+      </svg>`;
+  }
+
+  function renderRatioDots(baseCount, totalCount, icon = '⭐') {
+    const row = count => Array.from({ length: count }, (_, index) => `<span class="ratio-dot ${index > 0 && index % baseCount === 0 ? 'has-gap' : ''}">${icon}</span>`).join('');
+    return `
+      <div class="ratio-visual" role="img" aria-label="第一行有 ${baseCount} 个${esc(icon)}，第二行有 ${totalCount} 个${esc(icon)}">
+        <div class="ratio-row"><span class="ratio-row-label">第一行</span><div class="ratio-dots">${row(baseCount)}</div></div>
+        <div class="ratio-row"><span class="ratio-row-label">第二行</span><div class="ratio-dots">${row(totalCount)}</div></div>
+      </div>`;
+  }
+
+  function renderAbacus(thousands, hundreds, tens, ones) {
+    const digits = [thousands, hundreds, tens, ones];
+    const labels = ['千', '百', '十', '个'];
+    const xs = [102, 178, 254, 330];
+    const colors = ['#FFD45C', '#FF9B88', '#72D2BB', '#8CC6F7'];
+    let rods = '';
+    digits.forEach((digit, index) => {
+      const x = xs[index];
+      const activeUpper = digit >= 5 ? 1 : 0;
+      const activeLower = digit % 5;
+      rods += `<line x1="${x}" y1="43" x2="${x}" y2="184" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`;
+      rods += `<ellipse cx="${x}" cy="${activeUpper ? 81 : 62}" rx="19" ry="8" fill="${activeUpper ? colors[index] : '#ECE7DC'}" stroke="${INK}" stroke-width="3.5"/>`;
+      for (let bead = 0; bead < 4; bead += 1) {
+        const active = bead < activeLower;
+        const cy = active ? 111 + bead * 16 : 174 - (bead - activeLower) * 16;
+        rods += `<ellipse cx="${x}" cy="${cy}" rx="19" ry="8" fill="${active ? colors[index] : '#ECE7DC'}" stroke="${INK}" stroke-width="3.5"/>`;
+      }
+      rods += `<text x="${x}" y="220" text-anchor="middle" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="15" font-weight="900" fill="${INK}">${labels[index]}</text>`;
+    });
+    return `
+      <svg class="abacus-svg" viewBox="0 0 432 236" role="img" aria-label="一个四位算盘图">
+        <rect x="28" y="24" width="376" height="184" rx="20" fill="#FFF4CF" stroke="${INK}" stroke-width="6"/>
+        <line x1="40" y1="98" x2="392" y2="98" stroke="${INK}" stroke-width="8" stroke-linecap="round"/>
+        ${rods}
+        <text x="42" y="151" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="10" font-weight="800" fill="${INK_2}">上珠 1 颗</text>
+        <text x="42" y="172" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="10" font-weight="800" fill="${INK_2}">表示 5</text>
+      </svg>`;
+  }
+
+  const SUDOKU_PUZZLE = [
+    [1, 2, 0, 4],
+    [3, 0, 1, 0],
+    [0, 1, 4, 0],
+    [4, 0, 2, 1]
+  ];
+
+  const SUDOKU_SOLUTION = [
+    [1, 2, 3, 4],
+    [3, 4, 1, 2],
+    [2, 1, 4, 3],
+    [4, 3, 2, 1]
+  ];
+
+  function renderSudoku4x4(puzzle, targetRow, targetCol) {
+    let cells = '';
+    for (let row = 0; row < 4; row += 1) {
+      for (let col = 0; col < 4; col += 1) {
+        const value = puzzle[row][col];
+        const target = row === targetRow && col === targetCol;
+        const classes = [
+          'sudoku-cell',
+          row === 1 || row === 3 ? 'box-bottom' : '',
+          col === 1 || col === 3 ? 'box-right' : '',
+          target ? 'is-target' : '',
+          value === 0 ? 'is-blank' : ''
+        ].filter(Boolean).join(' ');
+        cells += `<span class="${classes}">${target ? '?' : value || ''}</span>`;
+      }
+    }
+    return `<div class="sudoku-grid" role="img" aria-label="四宫数独，每行、每列和每个二乘二方格里都要有1到4，且不重复">${cells}</div>`;
+  }
+
+  function renderComicPanels(panels) {
+    return `<div class="comic-strip" role="img" aria-label="${esc(panels.map(panel => panel.text).join('；'))}">${panels.map((panel, index) => `
+      <div class="comic-panel">
+        <span class="comic-no">${index + 1}</span>
+        <span class="comic-icon">${panel.icon}</span>
+        <p>${esc(panel.text)}</p>
+      </div>`).join('')}</div>`;
+  }
+
+  function renderBodyRuler(kind) {
+    const map = {
+      zha: {
+        label: '一拃',
+        desc: '张开手，大拇指尖到中指尖的距离',
+        svg: `<path d="M75 58 47 42" stroke="${INK}" stroke-width="12" stroke-linecap="round"/><rect x="70" y="42" width="43" height="36" rx="15" fill="#FFE1D5" stroke="${INK}" stroke-width="5"/><path d="M80 44V20M90 43V9M100 44V20M108 49l8-20" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path d="M47 42 90 9" stroke="#E95F49" stroke-width="3.5" stroke-dasharray="5 5" stroke-linecap="round"/><path d="m47 42 10-1M90 9l-1 10" stroke="#E95F49" stroke-width="3.5" stroke-linecap="round"/>`
+      },
+      bu: {
+        label: '一步',
+        desc: '走路时，两只脚之间的长度',
+        svg: `<ellipse cx="58" cy="48" rx="17" ry="29" transform="rotate(-7 58 48)" fill="#FFE1D5" stroke="${INK}" stroke-width="5"/><ellipse cx="122" cy="48" rx="17" ry="29" transform="rotate(7 122 48)" fill="#FFE1D5" stroke="${INK}" stroke-width="5"/><path d="M58 88h64" stroke="#E95F49" stroke-width="4" stroke-linecap="round"/><path d="m58 88 10-7M58 88l10 7M122 88l-10-7M122 88l-10 7" stroke="#E95F49" stroke-width="4" stroke-linecap="round"/>`
+      },
+      tuo: {
+        label: '一庹',
+        desc: '两臂平伸，两手之间的长度',
+        svg: `<circle cx="90" cy="22" r="12" fill="#FFE1D5" stroke="${INK}" stroke-width="5"/><path d="M90 35v33M90 44H28M90 44h62M90 68 72 94M90 68l18 26" stroke="${INK}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 84h124" stroke="#E95F49" stroke-width="4" stroke-linecap="round"/><path d="m28 84 10-7M28 84l10 7M152 84l-10-7M152 84l-10 7" stroke="#E95F49" stroke-width="4" stroke-linecap="round"/>`
+      },
+      foot: {
+        label: '脚长',
+        desc: '脚尖到脚后跟的长度',
+        svg: `<path d="M62 35c13-10 34-8 40 9 5 15-2 31-16 37-16 7-31-2-33-18-2-11 1-21 9-28Z" fill="#FFE1D5" stroke="${INK}" stroke-width="5"/><path d="M45 79h88" stroke="#E95F49" stroke-width="4" stroke-linecap="round"/><path d="m45 79 10-7M45 79l10 7M133 79l-10-7M133 79l-10 7" stroke="#E95F49" stroke-width="4" stroke-linecap="round"/>`
+      },
+      shoulder: {
+        label: '肩宽',
+        desc: '两肩之间的宽度',
+        svg: `<circle cx="90" cy="23" r="12" fill="#FFE1D5" stroke="${INK}" stroke-width="5"/><path d="M54 52c8-13 20-18 36-18s28 5 36 18v36H54Z" fill="#FFF1D6" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M54 63h72" stroke="#E95F49" stroke-width="4" stroke-linecap="round"/><path d="m54 63 10-7M54 63l10 7M126 63l-10-7M126 63l-10 7" stroke="#E95F49" stroke-width="4" stroke-linecap="round"/>`
+      }
+    };
+    const item = map[kind] || map.zha;
+    return `<div class="body-ruler-visual" role="img" aria-label="${item.label}：${item.desc}"><svg class="body-ruler-diagram" viewBox="0 0 180 104" aria-hidden="true">${item.svg}</svg><strong>${item.label}</strong><small>${item.desc}</small></div>`;
+  }
+
+  function renderVerticalMath(a, b, op) {
+    return `<div class="vertical-math" role="img" aria-label="${a} ${op} ${b}"><div class="vertical-row">${a}</div><div class="vertical-row">${op} ${b}</div><div class="vertical-line"></div><div class="vertical-row vertical-answer">?</div></div>`;
+  }
+
+  function renderSimpleTable(headers, rows, title = '') {
+    return `<div class="simple-table-wrap">${title ? `<strong>${esc(title)}</strong>` : ''}<table class="simple-data-table"><thead><tr>${headers.map(header => `<th>${esc(header)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map(cell => `<td>${esc(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+
   function chapterEmblem(id) {
     const scenes = {
       addsub: `
@@ -466,6 +641,68 @@
         <circle cx="67" cy="48" r="15" fill="#FF8B73" stroke="${INK}" stroke-width="4"/><path d="M67 35c2-7 7-9 12-8" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
         <rect x="108" y="34" width="25" height="23" rx="5" fill="#FFD45C" stroke="${INK}" stroke-width="4"/><path d="M120 34v-7" stroke="${INK}" stroke-width="4"/>`
     };
+    scenes.classify = `
+      <path d="M25 105h130" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
+      <rect x="31" y="58" width="34" height="38" rx="9" fill="#FFD45C" stroke="${INK}" stroke-width="5"/>
+      <rect x="73" y="45" width="34" height="51" rx="9" fill="#FF9BAA" stroke="${INK}" stroke-width="5"/>
+      <rect x="115" y="68" width="34" height="28" rx="9" fill="#72D2BB" stroke="${INK}" stroke-width="5"/>
+      <circle cx="48" cy="42" r="13" fill="#FF8B73" stroke="${INK}" stroke-width="4"/><circle cx="90" cy="28" r="13" fill="#FFD45C" stroke="${INK}" stroke-width="4"/><path d="m132 33 15 24h-30Z" fill="#8CC6F7" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M46 73h5M87 63h5M130 80h5" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`;
+    scenes.mult16 = scenes.multiply;
+    scenes.div16 = scenes.division;
+    scenes.guide = `
+      <path d="M22 98c34-15 102-15 136 0" fill="none" stroke="#B9DED0" stroke-width="10" stroke-linecap="round"/>
+      <circle cx="90" cy="58" r="39" fill="#FFF" stroke="${INK}" stroke-width="5"/>
+      <circle cx="90" cy="58" r="27" fill="#EAF5FF" stroke="${INK}" stroke-width="3"/>
+      <path d="m90 29 8 24-8 6-8-6Z" fill="#FF8B73" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="m90 87-8-22 8-6 8 6Z" fill="#FFD45C" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="m121 58-23 8-6-8 6-8Z" fill="#72D2BB" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="m59 58 23-8 6 8-6 8Z" fill="#8CC6F7" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>
+      <circle cx="90" cy="58" r="7" fill="${INK}"/><path d="m137 25 5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1 5-11Z" fill="#FFD45C" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`;
+    scenes.bodyruler = `
+      <path d="M28 103h124" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
+      <rect x="27" y="66" width="126" height="25" rx="8" fill="#FFD45C" stroke="${INK}" stroke-width="5"/>
+      <path d="M43 66v11M61 66v16M79 66v11M97 66v16M115 66v11M133 66v16" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+      <path d="M65 51c-9-16 5-33 23-28 8-12 31-4 28 13 16 4 15 27-2 31H78c-8 0-13-7-13-16Z" fill="#FFE1D5" stroke="${INK}" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M89 24v20M102 26v18M115 30v14" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`;
+    scenes.mult79 = `
+      <path d="M22 102c39-14 97-14 136 0" fill="none" stroke="#D8D1FF" stroke-width="10" stroke-linecap="round"/>
+      <path d="m50 27 5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1 5-11Z" fill="#FFD45C" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+      <path d="m104 19 7 15 17 2-12 12 3 17-15-8-15 8 3-17-12-12 17-2 7-15Z" fill="#FF9BAA" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+      <path d="m144 59 4 9 10 1-8 7 2 10-8-5-9 5 2-10-7-7 10-1 4-9Z" fill="#72D2BB" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M33 75c25 9 58 10 93 1" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round" stroke-dasharray="3 10"/>`;
+    scenes.reviewA = `
+      <path d="M20 103h140" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
+      <path d="M41 92V58M86 92V35M131 92V49" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="41" cy="48" r="14" fill="#FFD45C" stroke="${INK}" stroke-width="4"/><circle cx="86" cy="25" r="14" fill="#FF8B73" stroke="${INK}" stroke-width="4"/><circle cx="131" cy="39" r="14" fill="#72D2BB" stroke="${INK}" stroke-width="4"/>
+      <path d="M55 48h17M100 25h17" stroke="${INK}" stroke-width="4" stroke-linecap="round" stroke-dasharray="3 6"/>`;
+    scenes.ratio = `
+      <path d="M23 104h134" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="47" cy="54" r="15" fill="#FF8B73" stroke="${INK}" stroke-width="4"/>
+      <circle cx="85" cy="54" r="15" fill="#FF8B73" stroke="${INK}" stroke-width="4"/>
+      <path d="M112 47c16-17 37-10 39 8 2 17-15 28-34 20" fill="#72D2BB" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>
+      <circle cx="118" cy="91" r="12" fill="#FFD45C" stroke="${INK}" stroke-width="4"/><circle cx="143" cy="91" r="12" fill="#FFD45C" stroke="${INK}" stroke-width="4"/>
+      <path d="M48 82c12-5 24-5 36 0M48 92c12-5 24-5 36 0" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`;
+    scenes.placevalue = scenes.placevalue;
+    scenes.addsubBig = `
+      <rect x="34" y="25" width="112" height="74" rx="15" fill="#FFF" stroke="${INK}" stroke-width="5"/>
+      <path d="M58 43h26M71 30v26M105 43h24M105 56h24" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
+      <path d="M50 75h82" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
+      <text x="91" y="95" text-anchor="middle" font-family="Arial Rounded MT Bold, sans-serif" font-size="16" font-weight="900" fill="#E95F49">= ?</text>
+      <circle cx="147" cy="35" r="12" fill="#FFD45C" stroke="${INK}" stroke-width="4"/><path d="M142 35h10M147 30v10" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+    scenes.comic = `
+      <rect x="20" y="27" width="43" height="68" rx="9" fill="#FFF1D6" stroke="${INK}" stroke-width="4.5"/>
+      <rect x="69" y="27" width="43" height="68" rx="9" fill="#FFE7EF" stroke="${INK}" stroke-width="4.5"/>
+      <rect x="118" y="27" width="43" height="68" rx="9" fill="#E8F8F3" stroke="${INK}" stroke-width="4.5"/>
+      <circle cx="41" cy="54" r="11" fill="#FF8B73" stroke="${INK}" stroke-width="3.5"/><circle cx="90" cy="54" r="11" fill="#FFD45C" stroke="${INK}" stroke-width="3.5"/><path d="m139 43 11 20h-22Z" fill="#72D2BB" stroke="${INK}" stroke-width="3.5"/>
+      <path d="M31 77h21M80 77h21M129 77h21" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`;
+    scenes.reviewB = `
+      <path d="M26 100c33-15 95-15 128 0" fill="none" stroke="#C9EBDD" stroke-width="11" stroke-linecap="round"/>
+      <path d="m90 18 11 24 26 3-19 18 5 26-23-13-23 13 5-26-19-18 26-3 11-24Z" fill="#FFD45C" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>
+      <circle cx="90" cy="58" r="11" fill="#fff" stroke="${INK}" stroke-width="4"/>
+      <path d="M43 38c8-13 20-13 28 0M109 38c8-13 20-13 28 0" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`;
+    scenes.time = scenes.time;
+    scenes.remainder = scenes.remainder;
     return `<svg class="emblem-svg" viewBox="0 0 180 120" role="img" aria-hidden="true">${scenes[id] || scenes.addsub}</svg>`;
   }
 
@@ -505,6 +742,18 @@
     renderSymmetryShape,
     renderMassItem,
     renderPlaceValueBlocks,
+    renderClassifyCards,
+    renderCampusMap,
+    renderRatioDots,
+    renderAbacus,
+    renderSudoku4x4,
+    renderComicPanels,
+    renderBodyRuler,
+    renderVerticalMath,
+    renderSimpleTable,
+    CAMPUS_POSITIONS,
+    SUDOKU_PUZZLE,
+    SUDOKU_SOLUTION,
     chapterEmblem,
     islandBackdrop
   };
