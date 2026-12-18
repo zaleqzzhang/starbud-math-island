@@ -473,13 +473,13 @@
         {
           title: '加法：满十进1',
           text: '356+278，个位6+8=14，写4进1；十位5+7+1=13，写3进1；百位3+2+1=6，结果是634。',
-          visual: V.renderVerticalMath(356, 278, '+'),
+          visual: V.renderVerticalMath(356, 278, '+', { answer: 634, carries: { 1: '1', 2: '1' } }),
           note: '进位的1不要忘记加。'
         },
         {
           title: '减法：不够减要退位',
           text: '402-136，个位2不够减6，十位是0，要先向百位借1，再从十位退1给个位，结果是266。',
-          visual: V.renderVerticalMath(402, 136, '−'),
+          visual: V.renderVerticalMath(402, 136, '−', { answer: 266, borrows: { 1: '·', 2: '·' } }),
           note: '被减数中间有0时，退位要连续借。'
         },
         {
@@ -512,8 +512,8 @@
           title: '从图画里找数学信息',
           text: '先看每一格告诉了我们什么：有几个、发生什么变化、要求什么问题。把信息和问题分开。',
           visual: V.renderComicPanels([
-            { icon: '🍎', text: '盘里有 6 个苹果' },
-            { icon: '🍎', text: '妈妈又放进 3 个' },
+            { icon: '🍎', count: 6, text: '盘里有 6 个苹果' },
+            { icon: '🍎', count: 3, text: '妈妈又放进 3 个' },
             { icon: '❓', text: '现在有多少个？' }
           ]),
           note: '已知信息和问题是连环画里的两条线。'
@@ -522,8 +522,8 @@
           title: '根据信息提出问题',
           text: '看到“每盒6支，有3盒”，可以提出“一共有多少支”；看到“24支平均装进4盒”，可以提出“每盒几支”。',
           visual: V.renderComicPanels([
-            { icon: '✏️', text: '3 盒铅笔' },
-            { icon: '✏️', text: '每盒 6 支' },
+            { icon: '✏️', count: 3, text: '3 盒铅笔' },
+            { icon: '✏️', count: 6, text: '每盒 6 支' },
             { icon: '❓', text: '一共有多少支？' }
           ]),
           note: '问题要和已知信息对得上。'
@@ -532,8 +532,8 @@
           title: '按顺序讲一个数学故事',
           text: '先画“原来有什么”，再画“发生了什么”，最后画“要解决什么”。讲清楚每一格，别人才能看懂。',
           visual: V.renderComicPanels([
-            { icon: '🥏', text: '原来有 8 个' },
-            { icon: '🍽️', text: '用掉 3 个' },
+            { icon: '🥏', count: 8, text: '原来有 8 个' },
+            { icon: '🍽️', count: 3, text: '用掉 3 个' },
             { icon: '❓', text: '还剩几个？' }
           ]),
           note: '连环画既要有故事，也要有数学。'
@@ -544,8 +544,8 @@
         title: '连环画小实验',
         prompt: '盘里有6个苹果，妈妈又放进3个。哪个算式能解决问题？',
         visual: V.renderComicPanels([
-          { icon: '🍎', text: '盘里有 6 个苹果' },
-          { icon: '🍎', text: '妈妈又放进 3 个' },
+          { icon: '🍎', count: 6, text: '盘里有 6 个苹果' },
+          { icon: '🍎', count: 3, text: '妈妈又放进 3 个' },
           { icon: '❓', text: '现在有多少个？' }
         ]),
         options: [
@@ -565,7 +565,7 @@
         {
           title: '数与运算：大数和小数连起来',
           text: '万以内的数要数位对齐；加减法要看清进位退位；有余数除法和倍数问题都要先判断数量关系。',
-          visual: V.renderVerticalMath(356, 278, '+'),
+          visual: V.renderVerticalMath(356, 278, '+', { answer: 634, carries: { 1: '1', 2: '1' } }),
           note: '大数计算和表内乘除，都是在研究数量关系。'
         },
         {

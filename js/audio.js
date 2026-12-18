@@ -321,6 +321,10 @@
       return this.playVoiceFile(`assets/audio/voice/lab-${chapterId}-${kind}.mp3`, fallbackText);
     }
 
+    playRecap(chapterId, fallbackText = '') {
+      return this.playVoiceFile(`assets/audio/voice/recap-${chapterId}.mp3`, fallbackText);
+    }
+
     pickSpeechVoice() {
       if (!this.speechVoices.length) this.loadSpeechVoices();
       const voices = this.speechVoices;

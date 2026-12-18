@@ -449,12 +449,14 @@
       rods += `<text x="${x}" y="220" text-anchor="middle" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="15" font-weight="900" fill="${INK}">${labels[index]}</text>`;
     });
     return `
-      <svg class="abacus-svg" viewBox="0 0 432 244" role="img" aria-label="一个四位算盘图">
+      <svg class="abacus-svg" viewBox="0 0 432 244" role="img" aria-label="一个四位算盘图，千位${thousands}，百位${hundreds}，十位${tens}，个位${ones}">
         <rect x="28" y="24" width="376" height="184" rx="20" fill="#FFF4CF" stroke="${INK}" stroke-width="6"/>
         <line x1="40" y1="98" x2="392" y2="98" stroke="${INK}" stroke-width="8" stroke-linecap="round"/>
         ${rods}
         <text x="42" y="146" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="10" font-weight="800" fill="${INK_2}">上珠 1 颗</text>
         <text x="42" y="163" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="10" font-weight="800" fill="${INK_2}">表示 5</text>
+        <text x="42" y="180" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="10" font-weight="800" fill="${INK_2}">下珠 1 颗</text>
+        <text x="42" y="197" font-family="Yuanti SC, PingFang SC, sans-serif" font-size="10" font-weight="800" fill="${INK_2}">表示 1</text>
       </svg>`;
   }
 
@@ -495,7 +497,9 @@
     return `<div class="comic-strip" role="img" aria-label="${esc(panels.map(panel => panel.text).join('；'))}">${panels.map((panel, index) => `
       <div class="comic-panel">
         <span class="comic-no">${index + 1}</span>
-        <span class="comic-icon">${panel.icon}</span>
+        ${panel.count > 1
+          ? `<span class="comic-icon-row" aria-hidden="true">${Array.from({ length: panel.count }, () => `<span class="comic-icon">${panel.icon}</span>`).join('')}</span>`
+          : `<span class="comic-icon">${panel.icon}</span>`}
         <p>${esc(panel.text)}</p>
       </div>`).join('')}</div>`;
   }
@@ -532,8 +536,31 @@
     return `<div class="body-ruler-visual" role="img" aria-label="${item.label}：${item.desc}"><svg class="body-ruler-diagram" viewBox="0 0 180 104" aria-hidden="true">${item.svg}</svg><strong>${item.label}</strong><small>${item.desc}</small></div>`;
   }
 
-  function renderVerticalMath(a, b, op) {
-    return `<div class="vertical-math" role="img" aria-label="${a} ${op} ${b}"><div class="vertical-row">${a}</div><div class="vertical-row">${op} ${b}</div><div class="vertical-line"></div><div class="vertical-row vertical-answer">?</div></div>`;
+  function renderVerticalMath(a, b, op, options = {}) {
+    const answer = options.answer ?? '?';
+    const digits = Math.max(String(a).length, String(b).length, String(answer).length, 2);
+    const carries = options.carries || {};
+    const borrows = options.borrows || {};
+    const cells = (value, extraClass = '') => {
+      const chars = String(value).padStart(digits, ' ').split('');
+      return chars
+        .map(ch => `<span class="vm-cell ${extraClass}">${ch === ' ' ? '' : esc(ch)}</span>`)
+        .join('');
+    };
+    const marks = Array.from({ length: digits }, (_, index) => {
+      const position = digits - 1 - index;
+      const mark = carries[position] ?? borrows[position] ?? '';
+      return `<span class="vm-cell vm-mark">${esc(mark)}</span>`;
+    }).join('');
+    const label = answer === '?' ? `${a} ${op} ${b}` : `${a} ${op} ${b} 等于 ${answer}`;
+    return `
+      <div class="vertical-math" style="--digits:${digits}" role="img" aria-label="${esc(label)}">
+        <div class="vertical-row vertical-marks" aria-hidden="true"><span class="vm-cell vm-op"></span>${marks}</div>
+        <div class="vertical-row vertical-number"><span class="vm-cell vm-op"></span>${cells(a)}</div>
+        <div class="vertical-row vertical-number"><span class="vm-cell vm-op">${esc(op)}</span>${cells(b)}</div>
+        <div class="vertical-line"></div>
+        <div class="vertical-row vertical-answer"><span class="vm-cell vm-op"></span>${cells(answer)}</div>
+      </div>`;
   }
 
   function renderSimpleTable(headers, rows, title = '') {
@@ -723,6 +750,40 @@
       </svg>`;
   }
 
+  const SCENE_ART_ALT = {
+    classify: '彩虹分类屋：狐狸老师在彩虹屋前把圆形、正方形和三角形分进三个篮子',
+    mult16: '泡泡海湾：沙滩上的三个托盘各有四个贝壳，狐狸老师和兔子在数一数',
+    div16: '云朵集市：三个云朵篮子里各有四个红苹果，狐狸和兔子在平均分苹果',
+    guide: '方向罗盘岛：校园、图书馆、操场和方向罗盘组成的小岛地图',
+    length: '量量峡谷：狐狸老师和兔子用直尺测量彩带，峡谷里有瀑布和木桥',
+    bodyruler: '身体尺子谷：狐狸张开双臂量一庹，兔子和脚印展示身体尺',
+    mult79: '口诀星河：星河小船上狐狸和兔子划过两座拱桥',
+    reviewA: '联结星球：四座知识小岛由发光的桥连到中央星星，狐狸和兔子乘热气球',
+    time: '时钟小镇：钟楼上的钟面指向八时三十分，狐狸和兔子走在上学路上',
+    remainder: '余数码头：码头上的三个空木箱、小船、灯塔和狐狸兔子',
+    ratio: '倍数花园：上排两朵红郁金香，下排六朵红郁金香分成三组',
+    placevalue: '千数星河：星空观测台前的望远镜、行星和狐狸兔子',
+    addsubBig: '运算工厂：传送带、齿轮和成捆的小方块在运算工厂里排队',
+    comic: '数学连环画馆：三格画框讲述两只蓝鸟加一只黄鸟的故事',
+    reviewB: '总复习航站：火箭、星星塔和五座知识小岛组成的总复习航站'
+  };
+
+  function sceneArtwork(id, options = {}) {
+    const safeId = SCENE_ART_ALT[id] ? id : 'reviewB';
+    const label = options.alt || SCENE_ART_ALT[safeId];
+    const visuals = window.MathIslandVisuals;
+    const fallback = visuals && typeof visuals.chapterScene === 'function'
+      ? visuals.chapterScene(safeId)
+      : chapterEmblem(safeId);
+    const loading = options.eager ? 'eager' : 'lazy';
+    const priority = options.eager ? ' fetchpriority="high"' : '';
+    return `
+      <div class="scene-artwork ${options.className || ''}">
+        <div class="scene-artwork-fallback" aria-hidden="true">${fallback}</div>
+        <img class="scene-artwork-img" src="assets/images/scenes/${safeId}.webp?v=art-20261218" width="1200" height="675" alt="${esc(label)}" loading="${loading}" decoding="async"${priority} onerror="this.remove()">
+      </div>`;
+  }
+
   window.MathIslandVisuals = {
     esc,
     uiIcon,
@@ -755,6 +816,7 @@
     SUDOKU_PUZZLE,
     SUDOKU_SOLUTION,
     chapterEmblem,
+    sceneArtwork,
     islandBackdrop
   };
 })();

@@ -37,7 +37,12 @@
   }
 
   function star(x, y, r = 4, color = '#FFD45C') {
-    return `<path transform="translate(${x} ${y})" d="M0-${r} ${r * 0.32}-${r * 0.32} ${r}0 ${r * 0.32}${r * 0.32} 0${r} -${r * 0.32}${r * 0.32} -${r}0 -${r * 0.32}-${r * 0.32}Z" fill="${color}"/>`;
+    const inner = r * 0.32;
+    const points = [
+      [0, -r], [inner, -inner], [r, 0], [inner, inner],
+      [0, r], [-inner, inner], [-r, 0], [-inner, -inner]
+    ].map(([px, py]) => `${px.toFixed(2)} ${py.toFixed(2)}`).join(' ');
+    return `<path transform="translate(${x} ${y})" d="M${points}Z" fill="${color}"/>`;
   }
 
   function apple(x, y, scale = 1) {

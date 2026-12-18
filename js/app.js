@@ -128,6 +128,10 @@
     return audioDirector.playLabVoice(chapterId, kind, fallbackText);
   }
 
+  function playRecapVoice(chapterId, fallbackText = '') {
+    return audioDirector.playRecap(chapterId, fallbackText);
+  }
+
   function cleanNarrationSentence(value) {
     return String(value || '').trim().replace(/[。；，\s]+$/g, '');
   }
@@ -163,6 +167,14 @@
       '答对啦！',
       cleanNarrationSentence(lab.explanation),
       cleanNarrationSentence(lab.successText)
+    ]);
+  }
+
+  function chapterRecapNarration(chapter) {
+    return joinNarrationParts([
+      `今天在${chapter.title}里，我们带走了这些知识`,
+      chapter.lesson.bigIdea,
+      ...chapter.lesson.recap
     ]);
   }
 
@@ -692,7 +704,7 @@
           <span class="chapter-no">${ch.semester === 'A' ? '上册' : '下册'} · 第 ${ch.no} 单元</span>
           ${isRecommended ? '<span class="chapter-badge">推荐下一站</span>' : `<span class="chapter-stars" aria-label="已获得 ${stats.bestStars} 颗星">${[1, 2, 3].map(n => V.starIcon(n <= stats.bestStars, 17)).join('')}</span>`}
         </div>
-        <div class="chapter-art">${V.chapterEmblem(ch.id)}</div>
+        <div class="chapter-art">${V.sceneArtwork(ch.id)}</div>
         <div class="chapter-copy">
           <h3>${ch.title}</h3>
           <p class="chapter-subject">${ch.subject}</p>
@@ -846,7 +858,7 @@
         <div class="lesson-progress" aria-label="知识讲解进度">${dots}</div>
         <section class="lesson-shell">
           <div class="lesson-hero">
-            <div class="lesson-hero-art">${V.chapterScene(chapter.id)}</div>
+            <div class="lesson-hero-art">${V.sceneArtwork(chapter.id, { eager: true })}</div>
             <div class="lesson-hero-copy">
               <span class="eyebrow">本岛核心知识</span>
               <h1>${V.esc(lesson.bigIdea)}</h1>
@@ -1330,10 +1342,14 @@
     const parentBtn = r.returnTo === 'parent';
     const primaryAction = parentBtn ? 'result-parent' : chapter ? 'result-next' : 'result-again';
     const primaryLabel = parentBtn ? '回到家长中心' : chapter ? `继续下一座岛：${next.title}` : '再来一次';
+    const sceneId = chapter ? chapter.id : 'reviewB';
 
     return `
       <main class="result-page" style="--theme:${theme.color};--theme-soft:${theme.soft};--theme-accent:${theme.accent}">
-        <div class="result-scene-backdrop" aria-hidden="true">${V.chapterScene(chapter ? chapter.id : 'reviewB')}</div>
+        <div class="result-scene-backdrop" aria-hidden="true">
+          ${V.chapterScene(sceneId)}
+          <img class="result-scene-img" src="assets/images/scenes/${sceneId}.webp?v=art-20261218" alt="" loading="lazy" decoding="async" onerror="this.remove()">
+        </div>
         <div class="result-confetti-decor" aria-hidden="true"><span>✦</span><span>●</span><span>✧</span><span>★</span><span>✦</span></div>
         <section class="result-card">
           <div class="result-kicker">${r.mode === 'chapter' ? `${chapter.subject} · 闯关完成` : r.mode === 'review' ? '错题挑战完成' : '今日冒险完成'}</div>
@@ -1363,7 +1379,7 @@
                 <div class="reflection-icon">${V.uiIcon('heart', 21)}</div>
                 <div><strong>讲给家长听</strong><p>${r.mode === 'chapter' ? `今天在“${chapter.title}”里，哪道题你用了一个新方法？说说是怎么想的。` : r.mode === 'review' ? '哪道错题现在想明白了？把关键的一步讲出来。' : '今天哪道题最有趣？把它改一个数字，考考家长吧。'}</p></div>
               </div>
-              ${chapter ? `<div class="recap-card"><div class="recap-title">${V.uiIcon('book', 18)} 今天带走的知识</div><strong>${V.esc(chapter.lesson.bigIdea)}</strong><ul>${chapter.lesson.recap.map(item => `<li>${V.esc(item)}</li>`).join('')}</ul><div class="recap-links">${chapter.lesson.links.map(link => `<span>${V.uiIcon('spark', 14)} ${V.esc(link)}</span>`).join('')}</div></div>` : ''}
+              ${chapter ? `<div class="recap-card"><div class="recap-title"><span>${V.uiIcon('book', 18)} 今天带走的知识</span><button class="read-button recap-listen" data-action="read-result-recap">${V.uiIcon('sound', 15)} 听知识回顾</button></div><strong>${V.esc(chapter.lesson.bigIdea)}</strong><ul>${chapter.lesson.recap.map(item => `<li>${V.esc(item)}</li>`).join('')}</ul><div class="recap-links">${chapter.lesson.links.map(link => `<span>${V.uiIcon('spark', 14)} ${V.esc(link)}</span>`).join('')}</div></div>` : ''}
               ${r.wrongCount > 0 ? `<div class="result-note">${V.uiIcon('monster', 18)} 有 ${r.wrongCount} 道题已经住进“错题小怪兽”，下次回来把它收服。</div>` : `<div class="result-note is-great">${V.uiIcon('spark', 18)} 这次每道题都是一次答对，给自己一个大大的掌声！</div>`}
             </div>
           </div>
@@ -1769,6 +1785,13 @@
         if (!m) break;
         const lab = D.getChapter(m.chapterId).lesson.lab;
         if (lab) playLabVoice(m.chapterId, 'prompt', labPromptNarration(lab));
+        break;
+      }
+      case 'read-result-recap': {
+        const r = ui.result;
+        if (!r || r.mode !== 'chapter') break;
+        const chapter = D.getChapter(r.chapterId);
+        if (chapter) playRecapVoice(chapter.id, chapterRecapNarration(chapter));
         break;
       }
       case 'lab-choose': {
