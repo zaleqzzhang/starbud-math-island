@@ -120,6 +120,52 @@
     return audioDirector.playVoice(key, fallbackText);
   }
 
+  function playLessonStepVoice(chapterId, stepIndex, fallbackText = '') {
+    return audioDirector.playLessonStep(chapterId, stepIndex, fallbackText);
+  }
+
+  function playLabVoice(chapterId, kind, fallbackText = '') {
+    return audioDirector.playLabVoice(chapterId, kind, fallbackText);
+  }
+
+  function cleanNarrationSentence(value) {
+    return String(value || '').trim().replace(/[。；，\s]+$/g, '');
+  }
+
+  function ensureNarrationSentence(value) {
+    const text = String(value || '').trim();
+    if (!text) return '';
+    return /[。！？]$/.test(text) ? text : `${text}。`;
+  }
+
+  function joinNarrationParts(parts) {
+    return parts
+      .map(part => String(part || '').trim())
+      .filter(Boolean)
+      .map(part => (/[。！？]$/.test(part) ? part : `${part}。`))
+      .join('');
+  }
+
+  function lessonStepNarration(step) {
+    return joinNarrationParts([
+      cleanNarrationSentence(step.title),
+      cleanNarrationSentence(step.text),
+      cleanNarrationSentence(step.note)
+    ]);
+  }
+
+  function labPromptNarration(lab) {
+    return ensureNarrationSentence(lab.prompt);
+  }
+
+  function labSuccessNarration(lab) {
+    return joinNarrationParts([
+      '答对啦！',
+      cleanNarrationSentence(lab.explanation),
+      cleanNarrationSentence(lab.successText)
+    ]);
+  }
+
   function syncBgm() {
     if (!data.sound) {
       audioDirector.stopMusic();
@@ -855,9 +901,14 @@
         </div>
         <section class="lab-shell">
           <div class="lab-head">
-            <span class="eyebrow">${V.uiIcon('spark', 16)} 知识实验 · 不计分</span>
-            <h1>${V.esc(lab.title)}</h1>
-            <p>${V.esc(lab.prompt)}</p>
+            <div class="lab-head-row">
+              <div class="lab-head-copy">
+                <span class="eyebrow">${V.uiIcon('spark', 16)} 知识实验 · 不计分</span>
+                <h1>${V.esc(lab.title)}</h1>
+                <p>${V.esc(lab.prompt)}</p>
+              </div>
+              <button class="read-button" data-action="read-lab-prompt" aria-label="听小芽老师读实验要求">${V.uiIcon('sound', 17)} 听实验要求</button>
+            </div>
           </div>
           <div class="lab-visual">${lab.visual}</div>
           ${m.labSolved ? `
@@ -1175,6 +1226,12 @@
       audioDirector.stopVoice();
       playSound('pop');
       render();
+      const lab = D.getChapter(m.chapterId).lesson.lab;
+      window.setTimeout(() => {
+        if (ui.mission === m && m.stage === 'lab' && !m.labSolved) {
+          playLabVoice(m.chapterId, 'prompt', labPromptNarration(lab));
+        }
+      }, 420);
       return;
     }
     m.index += 1;
@@ -1669,6 +1726,7 @@
       case 'lesson-next': {
         const m = ui.mission;
         if (!m) break;
+        audioDirector.stopVoice();
         const steps = D.getChapter(m.chapterId).lesson.steps;
         if (m.lessonIndex < steps.length - 1) {
           m.lessonIndex += 1;
@@ -1684,6 +1742,7 @@
       }
       case 'lesson-prev':
         if (ui.mission && ui.mission.lessonIndex > 0) {
+          audioDirector.stopVoice();
           ui.mission.lessonIndex -= 1;
           playSound('click');
           render();
@@ -1691,6 +1750,7 @@
         break;
       case 'lesson-skip':
         if (ui.mission) {
+          audioDirector.stopVoice();
           ui.mission.stage = 'practice';
           ui.mission.phase = 'answering';
           playSound('click');
@@ -1701,7 +1761,14 @@
         const m = ui.mission;
         if (!m) break;
         const step = D.getChapter(m.chapterId).lesson.steps[m.lessonIndex];
-        if (step) speak(`${step.title}。${step.text}。${step.note}。`);
+        if (step) playLessonStepVoice(m.chapterId, m.lessonIndex, lessonStepNarration(step));
+        break;
+      }
+      case 'read-lab-prompt': {
+        const m = ui.mission;
+        if (!m) break;
+        const lab = D.getChapter(m.chapterId).lesson.lab;
+        if (lab) playLabVoice(m.chapterId, 'prompt', labPromptNarration(lab));
         break;
       }
       case 'lab-choose': {
@@ -1710,16 +1777,24 @@
         const lab = D.getChapter(m.chapterId).lesson.lab;
         const option = lab.options[Number(actionEl.dataset.choice)];
         if (!option) break;
+        audioDirector.stopVoice();
         if (option.correct) {
           m.labSolved = true;
           m.labFeedback = '';
           playSound('correct');
           window.setTimeout(() => {
-            if (ui.mission === m && m.labSolved) playVoice('praise-2');
+            if (ui.mission === m && m.labSolved) {
+              playLabVoice(m.chapterId, 'success', labSuccessNarration(lab));
+            }
           }, 180);
         } else {
           m.labFeedback = '再观察一下图，先找出数量关系，再试一次。';
           playSound('click');
+          window.setTimeout(() => {
+            if (ui.mission === m && m.stage === 'lab' && !m.labSolved) {
+              playVoice('retry-1', '没关系，看看提示，再试一次。');
+            }
+          }, 160);
         }
         render({ keepScroll: true });
         break;

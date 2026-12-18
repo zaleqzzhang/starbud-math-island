@@ -3293,6 +3293,21 @@ body[data-screen="mission"] {
   box-shadow: 0 10px 0 rgba(38, 52, 77, 0.12);
 }
 
+.lab-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.lab-head-copy {
+  min-width: 0;
+}
+
+.lab-head-row .read-button {
+  margin-top: 4px;
+}
+
 .lab-head h1 {
   margin: 7px 0 6px;
   font-family: var(--font-display);
@@ -6058,6 +6073,15 @@ body[data-screen="mission"] {
 
   .lab-head h1 {
     font-size: 28px;
+  }
+
+  .lab-head-row {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .lab-head-row .read-button {
+    margin-top: 0;
   }
 
   .lab-head p {
