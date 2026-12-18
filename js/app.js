@@ -21,10 +21,9 @@
     { id: 'blue', name: '蓝蓝熊', trait: '沉稳 · 爱思考' }
   ];
 
-  const PRAISE = ['答对啦，思路真清楚！', '太棒了，这一步很稳！', '漂亮！你把题目看懂了。', '星星亮起来了！', '就是这样，继续保持！'];
-  const RETRY_LINES = ['差一点点，再想一想。', '没关系，看看提示再试一次。', '小芽相信你，再来一次！'];
+  const PRAISE = ['答对啦，思路真清楚！', '太棒了，这一步很稳！', '漂亮！你把题目看懂了。', '星星亮起来了！', '就是这样，继续保持！', '答对啦，你越来越会思考了！'];
+  const RETRY_LINES = ['差一点点，再想一想。', '没关系，看看提示再试一次。', '别着急，你可以的。'];
 
-  let audioCtx = null;
   let toastTimer = null;
 
   function todayKey(date = new Date()) {
@@ -82,6 +81,8 @@
   }
 
   let data = loadData();
+  const audioDirector = window.MathIslandAudio.create();
+  audioDirector.setEnabled(data.sound);
 
   function saveData() {
     try {
@@ -104,63 +105,38 @@
     result: null,
     fx: null,
     focusSelector: null,
-    scrollY: 0
+    scrollY: 0,
+    lastScreen: null
   };
 
   // ---------------------------------------------------------------------------
   // Audio & visual effects
   // ---------------------------------------------------------------------------
-  function ensureAudio() {
-    if (!data.sound) return null;
-    try {
-      if (!audioCtx) {
-        const AudioCtor = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtor) return null;
-        audioCtx = new AudioCtor();
-      }
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      return audioCtx;
-    } catch (error) {
-      return null;
-    }
-  }
-
-  function tone(ctx, freq, start, duration, type = 'sine', volume = 0.08) {
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, ctx.currentTime + start);
-    gain.gain.setValueAtTime(0.0001, ctx.currentTime + start);
-    gain.gain.exponentialRampToValueAtTime(volume, ctx.currentTime + start + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + duration);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(ctx.currentTime + start);
-    osc.stop(ctx.currentTime + start + duration + 0.03);
-  }
-
   function playSound(kind) {
-    const ctx = ensureAudio();
-    if (!ctx) return;
-    try {
-      if (kind === 'click') {
-        tone(ctx, 520, 0, 0.06, 'sine', 0.035);
-      } else if (kind === 'correct') {
-        [523.25, 659.25, 783.99].forEach((f, i) => tone(ctx, f, i * 0.085, 0.18, 'triangle', 0.07));
-      } else if (kind === 'wrong') {
-        tone(ctx, 349.23, 0, 0.16, 'sine', 0.045);
-        tone(ctx, 293.66, 0.13, 0.22, 'sine', 0.04);
-      } else if (kind === 'win') {
-        [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => tone(ctx, f, i * 0.11, 0.32, 'triangle', 0.07));
-      } else if (kind === 'coin') {
-        tone(ctx, 880, 0, 0.11, 'triangle', 0.055);
-        tone(ctx, 1174.66, 0.08, 0.18, 'triangle', 0.055);
-      } else if (kind === 'pop') {
-        tone(ctx, 660, 0, 0.09, 'sine', 0.04);
-        tone(ctx, 880, 0.07, 0.11, 'sine', 0.035);
-      }
-    } catch (error) {
-      // Ignore audio errors in restricted browsers.
+    audioDirector.playSfx(kind);
+  }
+
+  function playVoice(key, fallbackText = '') {
+    return audioDirector.playVoice(key, fallbackText);
+  }
+
+  function syncBgm() {
+    if (!data.sound) {
+      audioDirector.stopMusic();
+      return;
     }
+    if (ui.screen === 'parent') {
+      audioDirector.stopMusic();
+      return;
+    }
+    let track = 'home';
+    if (ui.screen === 'mission' && ui.mission) {
+      const question = currentQuestion();
+      track = question?.chapterId || ui.mission.chapterId || 'home';
+    } else if (ui.screen === 'result' && ui.result) {
+      track = ui.result.chapterId || (ui.result.mode === 'review' ? 'reviewB' : 'home');
+    }
+    audioDirector.playMusic(track);
   }
 
   function showToast(message, tone = 'info') {
@@ -199,20 +175,9 @@
   }
 
   function speak(text) {
-    if (!('speechSynthesis' in window)) {
-      showToast('这个浏览器暂时不能朗读，请让家长读题吧。', 'warn');
-      return;
-    }
-    try {
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'zh-CN';
-      utter.rate = 0.88;
-      utter.pitch = 1.08;
-      window.speechSynthesis.speak(utter);
-    } catch (error) {
-      showToast('朗读没有成功，请再试一次。', 'warn');
-    }
+    const ok = audioDirector.speak(text);
+    if (!ok) showToast('这个浏览器暂时不能朗读，请让家长读题吧。', 'warn');
+    return ok;
   }
 
   // ---------------------------------------------------------------------------
@@ -317,6 +282,9 @@
     const currentScroll = window.scrollY;
     document.body.dataset.screen = ui.screen;
     document.body.classList.toggle('modal-open', Boolean(ui.modal));
+    if (ui.lastScreen && ui.lastScreen !== ui.screen) audioDirector.stopVoice();
+    ui.lastScreen = ui.screen;
+    syncBgm();
     app.innerHTML = renderScreen();
     window.requestAnimationFrame(() => {
       window.scrollTo(0, keepScroll ? currentScroll : 0);
@@ -787,8 +755,13 @@
     ui.screen = 'mission';
     ui.modal = null;
     ui.result = null;
+    const missionStamp = ui.mission.startedAt;
+    const introKey = config.mode === 'chapter' ? `intro-${config.chapterId}` : `intro-${config.mode}`;
     playSound('pop');
     render();
+    window.setTimeout(() => {
+      if (ui.mission && ui.mission.startedAt === missionStamp) playVoice(introKey);
+    }, 520);
   }
 
   function currentQuestion() {
@@ -1045,6 +1018,11 @@
       m.phase = 'correct';
       m.praise = PRAISE[m.index % PRAISE.length];
       playSound('correct');
+      const praiseKey = `praise-${m.index % PRAISE.length}`;
+      const praiseText = m.praise;
+      window.setTimeout(() => {
+        if (ui.mission === m && m.phase === 'correct') playVoice(praiseKey, praiseText);
+      }, 190);
       ui.fx = 'small';
       saveData();
       render({ keepScroll: true });
@@ -1057,6 +1035,11 @@
       resetAnswerState(m);
       m.phase = m.attempts >= 2 ? 'solution' : 'retry';
       playSound('wrong');
+      const voiceKey = m.phase === 'solution' ? 'solution' : `retry-${m.index % RETRY_LINES.length}`;
+      const voiceText = m.phase === 'solution' ? '没关系，看懂这一步，就是往前迈了一大步。' : RETRY_LINES[m.index % RETRY_LINES.length];
+      window.setTimeout(() => {
+        if (ui.mission === m && (m.phase === 'retry' || m.phase === 'solution')) playVoice(voiceKey, voiceText);
+      }, 160);
       render({ keepScroll: true });
     }
   }
@@ -1074,6 +1057,7 @@
     m.hintShown = false;
     m.praise = PRAISE[0];
     resetAnswerState(m);
+    audioDirector.stopVoice();
     playSound('click');
     render();
   }
@@ -1144,6 +1128,11 @@
     ui.fx = 'confetti';
     playSound('win');
     render();
+    window.setTimeout(() => {
+      if (ui.screen === 'result' && ui.result && ui.result.stars === stars) {
+        playVoice(`result-${stars}`);
+      }
+    }, 620);
   }
 
   function renderResult() {
@@ -1417,8 +1406,8 @@
               ${goals.map(goal => `<button class="${data.dailyGoal === goal ? 'is-selected' : ''}" data-action="set-goal" data-goal="${goal}"><strong>${goal}</strong><span>道题</span>${data.dailyGoal === goal ? `<em>${V.uiIcon('check', 14)} 当前</em>` : ''}</button>`).join('')}
             </div>
             <div class="setting-row">
-              <div><strong>${V.uiIcon(data.sound ? 'sound' : 'muted', 19)} 游戏音效</strong><p>包括答对提示音、按钮音和庆祝音。听题朗读单独开启，不受这里影响。</p></div>
-              <button class="toggle ${data.sound ? 'is-on' : ''}" data-action="toggle-sound" role="switch" aria-checked="${data.sound}" aria-label="游戏音效"><span></span></button>
+              <div><strong>${V.uiIcon(data.sound ? 'sound' : 'muted', 19)} 声音、音乐与配音</strong><p>统一控制场景背景音乐、自然配音、反馈音效和听题朗读；语音播放时会自动压低背景音乐。</p></div>
+              <button class="toggle ${data.sound ? 'is-on' : ''}" data-action="toggle-sound" role="switch" aria-checked="${data.sound}" aria-label="声音、音乐与配音"><span></span></button>
             </div>
             <div class="setting-row">
               <div><strong>${V.uiIcon('heart', 19)} 伙伴与成长</strong><p>${V.esc(buddyName())}目前是 Lv.${level.level}，已收集 ${data.coins} 星尘、${data.inventory.filter(item => item !== 'none').length} 件装扮。</p></div>
@@ -1521,6 +1510,7 @@
   function handleClick(event) {
     const actionEl = event.target.closest('[data-action]');
     if (!actionEl) return;
+    audioDirector.unlock();
     const action = actionEl.dataset.action;
 
     if (action === 'backdrop-close') {
@@ -1566,7 +1556,11 @@
       case 'toggle-sound':
         data.sound = !data.sound;
         saveData();
-        if (data.sound) playSound('click');
+        audioDirector.setEnabled(data.sound);
+        if (data.sound) {
+          audioDirector.unlock();
+          playSound('click');
+        }
         render({ keepScroll: true });
         break;
       case 'open-shop':
@@ -1605,6 +1599,7 @@
         break;
       }
       case 'open-parent':
+        audioDirector.stopVoice();
         ui.modal = 'parent-gate';
         ui.parentGateInput = '';
         ui.parentGateError = '';
@@ -1631,6 +1626,7 @@
         render();
         break;
       case 'parent-home':
+        audioDirector.stopVoice();
         ui.screen = 'home';
         ui.parentUnlocked = false;
         ui.parentTab = 'overview';
@@ -1770,6 +1766,7 @@
   function handleSubmit(event) {
     if (event.target.id === 'onboarding-form') {
       event.preventDefault();
+      audioDirector.unlock();
       const name = ui.onboarding.name.trim() || '小探险家';
       data.onboarded = true;
       data.name = name.slice(0, 8);
@@ -1779,9 +1776,13 @@
       ui.fx = 'small';
       playSound('win');
       render();
+      window.setTimeout(() => {
+        if (ui.screen === 'home') playVoice('welcome');
+      }, 420);
     } else if (event.target.id === 'parent-gate-form') {
       event.preventDefault();
       if (ui.parentGateInput.trim() === '84') {
+        audioDirector.stopVoice();
         ui.modal = null;
         ui.parentGateInput = '';
         ui.parentGateError = '';
@@ -1864,6 +1865,8 @@
   app.addEventListener('input', handleInput);
   app.addEventListener('submit', handleSubmit);
   document.addEventListener('keydown', handleKeydown);
+  window.addEventListener('pointerdown', () => audioDirector.unlock(), { once: true, capture: true });
+  window.addEventListener('keydown', () => audioDirector.unlock(), { once: true, capture: true });
 
   render();
 })();
