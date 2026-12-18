@@ -2450,7 +2450,7 @@
     return pick(candidates).make();
   }
 
-  function generateChapterMission(chapterId, count = 6) {
+  function generateChapterMission(chapterId, count = 7) {
     const groups = GENERATOR_GROUPS[chapterId];
     const pool = groups.map(group => group.make());
     const byLevel = [1, 2, 3].map(level => shuffle(pool.filter(q => q.level === level)));
@@ -2462,8 +2462,9 @@
         usedTemplates.add(question.template);
       }
     };
-    [1, 2, 3].forEach(level => {
-      byLevel[level - 1].slice(0, 2).forEach(take);
+    const quotas = count >= 7 ? [2, 3, 2] : [2, 2, 2];
+    [1, 2, 3].forEach((level, index) => {
+      byLevel[index].slice(0, quotas[index]).forEach(take);
     });
     shuffle(pool).forEach(take);
     return selected.slice(0, count).sort((a, b) => a.level - b.level || a.template.localeCompare(b.template));

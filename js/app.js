@@ -553,7 +553,7 @@
           <div class="hero-copy">
             <div class="hero-kicker">${V.uiIcon('spark', 18)} 今日探险任务</div>
             <h1>把数学变成<br><span>看得见的超能力。</span></h1>
-            <p class="hero-lead">和${buddyName()}一起闯过 ${D.CHAPTERS.length} 座知识岛。每一道题，都在帮你把“不会”变成“我会啦”。</p>
+            <p class="hero-lead">和${buddyName()}一起探索 ${D.CHAPTERS.length} 座知识岛：先看懂场景里的知识，再做互动小实验，最后挑战 7 道渐进题。</p>
             <div class="hero-actions">
               <button class="btn btn-primary btn-xl" data-action="continue-adventure">
                 ${V.uiIcon('play', 21)}
@@ -670,7 +670,7 @@
       chapterId,
       title: chapter.title,
       subtitle: chapter.subject,
-      questions: D.generateChapterMission(chapterId, 6),
+      questions: D.generateChapterMission(chapterId, 7),
       returnTo
     });
   }
@@ -681,7 +681,7 @@
       chapterId: null,
       title: '每日热身',
       subtitle: '8 道混合小题',
-      questions: D.generateMixedMission(8, D.CHAPTERS.map(ch => ch.id), [1, 2]),
+      questions: D.generateMixedMission(8, D.CHAPTERS.map(ch => ch.id), [1, 2, 3]),
       returnTo: 'home'
     });
   }
@@ -692,7 +692,7 @@
       chapterId: null,
       title: '口算碰碰车',
       subtitle: '10 道口算小题 · 不限时',
-      questions: D.generateMixedMission(10, ['mult16', 'div16', 'mult79', 'remainder', 'placevalue', 'addsubBig'], [1, 2]),
+      questions: D.generateMixedMission(10, ['mult16', 'div16', 'mult79', 'remainder', 'placevalue', 'addsubBig'], [1, 2, 3]),
       returnTo: 'home'
     });
   }
@@ -750,7 +750,12 @@
       outcomes: new Array(questions.length).fill(null),
       resolvedCount: 0,
       startedAt: Date.now(),
-      praise: PRAISE[0]
+      praise: PRAISE[0],
+      stage: config.mode === 'chapter' ? 'lesson' : 'practice',
+      lessonIndex: 0,
+      labDone: config.mode !== 'chapter',
+      labSolved: false,
+      labFeedback: ''
     };
     ui.screen = 'mission';
     ui.modal = null;
@@ -760,7 +765,9 @@
     playSound('pop');
     render();
     window.setTimeout(() => {
-      if (ui.mission && ui.mission.startedAt === missionStamp) playVoice(introKey);
+      if (ui.mission && ui.mission.startedAt === missionStamp && (ui.mission.stage === 'lesson' || config.mode !== 'chapter')) {
+        playVoice(introKey);
+      }
     }, 520);
   }
 
@@ -769,9 +776,117 @@
     return m ? m.questions[m.index] : null;
   }
 
+  function renderLesson(m) {
+    const chapter = D.getChapter(m.chapterId);
+    const lesson = chapter.lesson;
+    const step = lesson.steps[m.lessonIndex];
+    const total = lesson.steps.length;
+    const isLast = m.lessonIndex === total - 1;
+    const dots = lesson.steps.map((_, index) => `<span class="lesson-dot ${index === m.lessonIndex ? 'is-current' : index < m.lessonIndex ? 'is-done' : ''}"></span>`).join('');
+    return `
+      <main class="mission-page lesson-page" style="--theme:${chapter.color};--theme-soft:${chapter.soft};--theme-accent:${chapter.accent}">
+        <div class="mission-scene-watermark" aria-hidden="true">${V.chapterScene(chapter.id)}</div>
+        <div class="mission-topbar">
+          <button class="icon-button mission-exit" data-action="mission-exit" aria-label="暂停并退出">${V.uiIcon('close', 22)}</button>
+          <div class="mission-title">
+            <span class="mission-kicker">${chapter.semester === 'A' ? '二上' : '二下'}第 ${chapter.no} 单元 · 先学后练</span>
+            <strong>${chapter.title}</strong>
+          </div>
+          <div class="mission-top-actions">
+            <span class="mission-count">知识探索 ${m.lessonIndex + 1}/${total}</span>
+            <button class="icon-button" data-action="toggle-sound" aria-label="${data.sound ? '关闭声音' : '打开声音'}">${V.uiIcon(data.sound ? 'sound' : 'muted', 20)}</button>
+          </div>
+        </div>
+        <div class="lesson-progress" aria-label="知识讲解进度">${dots}</div>
+        <section class="lesson-shell">
+          <div class="lesson-hero">
+            <div class="lesson-hero-art">${V.chapterScene(chapter.id)}</div>
+            <div class="lesson-hero-copy">
+              <span class="eyebrow">本岛核心知识</span>
+              <h1>${V.esc(lesson.bigIdea)}</h1>
+              <div class="lesson-hero-tags">${chapter.skills.map(skill => `<span>${V.esc(skill)}</span>`).join('')}</div>
+              <p>${V.uiIcon('spark', 17)} 先看懂、会表达，再闯 7 道渐进题；中途还有一个不计分的互动小实验。</p>
+            </div>
+          </div>
+          <article class="lesson-step-card">
+            <div class="lesson-step-head">
+              <div><span class="eyebrow">知识讲解 ${m.lessonIndex + 1} / ${total}</span><h2>${V.esc(step.title)}</h2></div>
+              <button class="read-button" data-action="read-lesson-step">${V.uiIcon('sound', 17)} 听这一步</button>
+            </div>
+            <div class="lesson-step-body">
+              <div class="lesson-step-text">
+                <p>${V.esc(step.text)}</p>
+                <div class="lesson-note">${V.uiIcon('bulb', 19)}<span>${V.esc(step.note)}</span></div>
+              </div>
+              <div class="lesson-step-visual">${step.visual}</div>
+            </div>
+          </article>
+          <div class="lesson-links-card">
+            <span class="eyebrow">关联知识</span>
+            <div class="lesson-link-list">${lesson.links.map(link => `<span>${V.uiIcon('spark', 16)} ${V.esc(link)}</span>`).join('')}</div>
+          </div>
+          <div class="lesson-actions">
+            <button class="lesson-skip" data-action="lesson-skip">跳过讲解，直接挑战</button>
+            <div class="lesson-nav-buttons">
+              <button class="btn btn-ghost" data-action="lesson-prev" ${m.lessonIndex === 0 ? 'disabled' : ''}>${V.uiIcon('back', 17)} 上一步</button>
+              <button class="btn btn-primary" data-action="lesson-next">${isLast ? '开始闯关' : '下一步'} ${V.uiIcon('arrow', 18)}</button>
+            </div>
+          </div>
+        </section>
+      </main>`;
+  }
+
+  function renderLab(m) {
+    const chapter = D.getChapter(m.chapterId);
+    const lab = chapter.lesson.lab;
+    return `
+      <main class="mission-page lesson-page lab-page" style="--theme:${chapter.color};--theme-soft:${chapter.soft};--theme-accent:${chapter.accent}">
+        <div class="mission-scene-watermark" aria-hidden="true">${V.chapterScene(chapter.id)}</div>
+        <div class="mission-topbar">
+          <button class="icon-button mission-exit" data-action="mission-exit" aria-label="暂停并退出">${V.uiIcon('close', 22)}</button>
+          <div class="mission-title">
+            <span class="mission-kicker">${chapter.title} · 互动探索</span>
+            <strong>动手试一试</strong>
+          </div>
+          <div class="mission-top-actions">
+            <span class="mission-count">不计分</span>
+            <button class="icon-button" data-action="toggle-sound" aria-label="${data.sound ? '关闭声音' : '打开声音'}">${V.uiIcon(data.sound ? 'sound' : 'muted', 20)}</button>
+          </div>
+        </div>
+        <section class="lab-shell">
+          <div class="lab-head">
+            <span class="eyebrow">${V.uiIcon('spark', 16)} 知识实验 · 不计分</span>
+            <h1>${V.esc(lab.title)}</h1>
+            <p>${V.esc(lab.prompt)}</p>
+          </div>
+          <div class="lab-visual">${lab.visual}</div>
+          ${m.labSolved ? `
+            <div class="lab-success">
+              <span class="feedback-check">${V.uiIcon('check', 28)}</span>
+              <div><h2>${V.esc(lab.successText)}</h2><p>${V.esc(lab.explanation)}</p></div>
+            </div>
+            <button class="btn btn-primary btn-lg lab-continue" data-action="lab-continue">带着发现去闯关 ${V.uiIcon('arrow', 19)}</button>
+          ` : `
+            <div class="lab-options">
+              ${lab.options.map((option, index) => `<button class="lab-option" data-action="lab-choose" data-choice="${index}">${V.uiIcon('spark', 18)}<span>${V.esc(option.label)}</span></button>`).join('')}
+            </div>
+            ${m.labFeedback ? `<div class="inline-feedback inline-retry lab-feedback" role="status"><span class="feedback-mini-icon">${V.uiIcon('bulb', 20)}</span><div><strong>再观察一下</strong><p>${V.esc(m.labFeedback)}</p></div></div>` : ''}
+          `}
+        </section>
+      </main>`;
+  }
+
+  function renderKnowledgeLink(chapterId) {
+    const links = D.getChapter(chapterId)?.lesson?.links || [];
+    if (!links.length) return '';
+    return `<div class="knowledge-link-row">${V.uiIcon('spark', 17)}<span><strong>关联知识：</strong>${links.map(V.esc).join(' · ')}</span></div>`;
+  }
+
   function renderMission() {
     const m = ui.mission;
     if (!m) return renderHome();
+    if (m.stage === 'lesson') return renderLesson(m);
+    if (m.stage === 'lab') return renderLab(m);
     const q = currentQuestion();
     const themeChapter = m.mode === 'chapter' ? D.getChapter(m.chapterId) : D.getChapter(q.chapterId);
     const isFeedback = m.phase === 'correct' || m.phase === 'solution';
@@ -929,6 +1044,7 @@
           <div class="explain-title">${V.uiIcon('bulb', 19)} 小芽老师讲一讲</div>
           <p>${V.esc(q.explanation)}</p>
         </div>
+        ${renderKnowledgeLink(q.chapterId)}
         <div class="coach-note">${V.uiIcon('parent', 17)} <span><strong>讲给家长听：</strong>“我是这样想的……”把上面的思路用自己的话说一遍。</span></div>
         <button class="btn btn-primary btn-lg btn-feedback-next" data-action="mission-next">${m.index === m.questions.length - 1 ? '看看今天的收获' : '继续下一题'} ${V.uiIcon('arrow', 19)}</button>
       </div>`;
@@ -946,6 +1062,7 @@
           <div class="explain-title">${V.uiIcon('bulb', 19)} 分步看明白</div>
           <p>${V.esc(q.explanation)}</p>
         </div>
+        ${renderKnowledgeLink(q.chapterId)}
         <div class="coach-note coach-warn">${V.uiIcon('heart', 17)} <span><strong>易错提醒：</strong>${V.esc(q.commonMistake)}</span></div>
         <button class="btn btn-primary btn-lg btn-feedback-next" data-action="mission-next">我明白了，继续 ${V.uiIcon('arrow', 19)}</button>
       </div>`;
@@ -1049,6 +1166,15 @@
     if (!m) return;
     if (m.index >= m.questions.length - 1) {
       finishMission();
+      return;
+    }
+    if (m.mode === 'chapter' && !m.labDone && m.index === 1) {
+      m.stage = 'lab';
+      m.labSolved = false;
+      m.labFeedback = '';
+      audioDirector.stopVoice();
+      playSound('pop');
+      render();
       return;
     }
     m.index += 1;
@@ -1180,6 +1306,7 @@
                 <div class="reflection-icon">${V.uiIcon('heart', 21)}</div>
                 <div><strong>讲给家长听</strong><p>${r.mode === 'chapter' ? `今天在“${chapter.title}”里，哪道题你用了一个新方法？说说是怎么想的。` : r.mode === 'review' ? '哪道错题现在想明白了？把关键的一步讲出来。' : '今天哪道题最有趣？把它改一个数字，考考家长吧。'}</p></div>
               </div>
+              ${chapter ? `<div class="recap-card"><div class="recap-title">${V.uiIcon('book', 18)} 今天带走的知识</div><strong>${V.esc(chapter.lesson.bigIdea)}</strong><ul>${chapter.lesson.recap.map(item => `<li>${V.esc(item)}</li>`).join('')}</ul><div class="recap-links">${chapter.lesson.links.map(link => `<span>${V.uiIcon('spark', 14)} ${V.esc(link)}</span>`).join('')}</div></div>` : ''}
               ${r.wrongCount > 0 ? `<div class="result-note">${V.uiIcon('monster', 18)} 有 ${r.wrongCount} 道题已经住进“错题小怪兽”，下次回来把它收服。</div>` : `<div class="result-note is-great">${V.uiIcon('spark', 18)} 这次每道题都是一次答对，给自己一个大大的掌声！</div>`}
             </div>
           </div>
@@ -1338,6 +1465,7 @@
               <div class="method-step"><span>2</span><div><strong>说：让孩子说下一步准备做什么</strong><p>“你准备先算哪一步？为什么？”说得慢没关系，能说清就说明在思考。</p></div></div>
               <div class="method-step"><span>3</span><div><strong>摆：卡住时回到实物或画图</strong><p>小棒、豆子、直尺、钟表、积木都可以。让抽象的数字重新看得见。</p></div></div>
             </div>
+            <div class="lesson-flow-note">每座知识岛的学习节奏：<strong>3 步知识讲解 → 1 个不计分互动实验 → 7 道渐进题（2 基础 + 3 进阶 + 2 挑战）</strong>。</div>
             <div class="method-quote">“我们来看看哪里卡住了。”<span>—— 把错误当成线索，而不是失败</span></div>
           </article>
 
@@ -1538,6 +1666,80 @@
         playSound('click');
         render({ keepScroll: true });
         break;
+      case 'lesson-next': {
+        const m = ui.mission;
+        if (!m) break;
+        const steps = D.getChapter(m.chapterId).lesson.steps;
+        if (m.lessonIndex < steps.length - 1) {
+          m.lessonIndex += 1;
+          playSound('click');
+          render();
+        } else {
+          m.stage = 'practice';
+          m.phase = 'answering';
+          playSound('pop');
+          render();
+        }
+        break;
+      }
+      case 'lesson-prev':
+        if (ui.mission && ui.mission.lessonIndex > 0) {
+          ui.mission.lessonIndex -= 1;
+          playSound('click');
+          render();
+        }
+        break;
+      case 'lesson-skip':
+        if (ui.mission) {
+          ui.mission.stage = 'practice';
+          ui.mission.phase = 'answering';
+          playSound('click');
+          render();
+        }
+        break;
+      case 'read-lesson-step': {
+        const m = ui.mission;
+        if (!m) break;
+        const step = D.getChapter(m.chapterId).lesson.steps[m.lessonIndex];
+        if (step) speak(`${step.title}。${step.text}。${step.note}。`);
+        break;
+      }
+      case 'lab-choose': {
+        const m = ui.mission;
+        if (!m) break;
+        const lab = D.getChapter(m.chapterId).lesson.lab;
+        const option = lab.options[Number(actionEl.dataset.choice)];
+        if (!option) break;
+        if (option.correct) {
+          m.labSolved = true;
+          m.labFeedback = '';
+          playSound('correct');
+          window.setTimeout(() => {
+            if (ui.mission === m && m.labSolved) playVoice('praise-2');
+          }, 180);
+        } else {
+          m.labFeedback = '再观察一下图，先找出数量关系，再试一次。';
+          playSound('click');
+        }
+        render({ keepScroll: true });
+        break;
+      }
+      case 'lab-continue': {
+        const m = ui.mission;
+        if (!m) break;
+        m.stage = 'practice';
+        m.phase = 'answering';
+        m.labDone = true;
+        m.index += 1;
+        m.attempts = 0;
+        m.hintShown = false;
+        m.praise = PRAISE[0];
+        resetAnswerState(m);
+        audioDirector.stopVoice();
+        playSound('click');
+        render();
+        break;
+      }
       case 'continue-adventure':
         startChapter(recommendedChapter().id);
         break;
